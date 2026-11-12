@@ -1,6 +1,6 @@
 %{
-#include "defs/astnode.h"
-#include "defs/astlabels.h"
+#include "defs/include/astnode.h"
+#include "defs/include/astlabels.h"
 #include <iostream>
 
 extern int yylex();

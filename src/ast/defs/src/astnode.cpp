@@ -1,5 +1,5 @@
 #include <utility>
-#include "astnode.h"
+#include "defs/include/astnode.h"
 
 ASTNode::ASTNode(std::string lbl) :
     m_label(std::move(lbl))

@@ -1,9 +1,9 @@
 #include <iostream>
 #include <string>
-#include "defs/astnode.h"
-#include "controlflowgraph/defs/cfgbuilder.h"
-#include "controlflowgraph/defs/cfgutils.h"
-#include "defs/astlabels.h"
+#include "defs/include/astnode.h"
+#include "cfg/lib/include/cfgbuilder.h"
+#include "cfg/utils/cfgutils.h"
+#include "defs/include/astlabels.h"
 
 extern int yyparse();
 

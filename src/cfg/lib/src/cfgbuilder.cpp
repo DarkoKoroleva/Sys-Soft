@@ -1,5 +1,5 @@
-#include "cfgbuilder.h"
-#include "defs/astlabels.h"
+#include <defs/include/astlabels.h>
+#include "lib/include/cfgbuilder.h"
 
 std::shared_ptr<BasicBlock> CFGBuilder::createBlock()
 {

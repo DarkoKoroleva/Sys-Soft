@@ -1,6 +1,7 @@
 #include <stack>
 #include <stdexcept>
-#include "cfgedge.h"
+#include <defs/include/astnode.h>
+#include "defs/cfgedge.h"
 
 class CFGBuilder {
 public:

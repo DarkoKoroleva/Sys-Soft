@@ -27,6 +27,10 @@ add_executable(compiler
     src/main.cpp
     src/defs/astnode.cpp
     src/defs/astnode.h
+    src/controlflowgraph/defs/cfgedge.h
+    src/controlflowgraph/defs/cfgbuilder.h
+    src/controlflowgraph/defs/cfgbuilder.cpp
+    src/controlflowgraph/defs/cfgutils.h
     ${BISON_MyParser_OUTPUTS}
     ${FLEX_MyLexer_OUTPUTS}
 )

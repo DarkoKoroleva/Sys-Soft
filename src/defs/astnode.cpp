@@ -1,8 +1,6 @@
 #include <utility>
 #include "astnode.h"
 
-static int node_counter = 0;
-
 ASTNode::ASTNode(std::string lbl) :
     m_label(std::move(lbl))
 {
@@ -48,7 +46,12 @@ void ASTNode::saveToDGML(const std::string &filename)
     out << "</DirectedGraph>\n";
 }
 
-[[maybe_unused]] std::string ASTNode::label() const
+std::string ASTNode::label() const
 {
     return m_label;
+}
+
+const std::vector<ASTNode *> &ASTNode::children() const
+{
+    return m_children;
 }

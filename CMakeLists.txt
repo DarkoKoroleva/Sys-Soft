@@ -27,6 +27,7 @@ add_executable(compiler
     src/main.cpp
     src/defs/astnode.cpp
     src/defs/astnode.h
+    src/defs/astlabels.h
     src/controlflowgraph/defs/cfgedge.h
     src/controlflowgraph/defs/cfgbuilder.h
     src/controlflowgraph/defs/cfgbuilder.cpp

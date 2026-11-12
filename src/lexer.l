@@ -55,6 +55,8 @@
 "/"                     { return TOKEN_DIV; }
 "=="                    { return TOKEN_EQUAL; }
 "not"                   { return TOKEN_NOT; }
+"<"                     { return TOKEN_LESS; }
+">"                     { return TOKEN_GREATER; }
 
  /* ЛИТЕРАЛЫ И КОНСТАНТЫ */
 

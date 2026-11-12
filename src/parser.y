@@ -1,5 +1,6 @@
 %{
 #include "defs/astnode.h"
+#include "defs/astlabels.h"
 #include <iostream>
 
 extern int yylex();
@@ -56,6 +57,7 @@ extern int yy_flex_debug;
 
 %token TOKEN_ASSIGN TOKEN_EQUAL
 %token TOKEN_AND TOKEN_OR TOKEN_NOT
+%token TOKEN_LESS TOKEN_GREATER
 
 
 %debug
@@ -65,7 +67,7 @@ extern int yy_flex_debug;
 %%
 program:
     source_item_list {
-        ASTNode *root = new ASTNode("ProgramRoot");
+        ASTNode *root = new ASTNode(ASTLabels::ProgramRoot);
         for (ASTNode* item : *$1) {
             root->addChild(item);
         }
@@ -73,7 +75,7 @@ program:
         rootNode = root;
     }
     | /* пустая программа, так как стоит звезда sourceItem* */ {
-        rootNode = new ASTNode("ProgramRoot (Empty)");
+        rootNode = new ASTNode(ASTLabels::ProgramRoot);
     }
     ;
 
@@ -99,13 +101,13 @@ source_item:
 /* Определение функции: 'method' funcSignature (body | TOKEN_SEMICOLON) */
 func_def:
       TOKEN_METHOD func_signature body {
-          ASTNode* methodNode = new ASTNode("MethodDefinition");
+          ASTNode* methodNode = new ASTNode(ASTLabels::MethodDefinition);
           methodNode->addChild($2); // Сигнатура
           methodNode->addChild($3); // Тело метода
           $$ = methodNode;
       }
     | TOKEN_METHOD func_signature TOKEN_SEMICOLON {
-          ASTNode* methodNode = new ASTNode("MethodDeclaration (Prototype)");
+          ASTNode* methodNode = new ASTNode(ASTLabels::MethodDeclaration);
           methodNode->addChild($2); // Только сигнатура
           $$ = methodNode;
       }
@@ -118,7 +120,7 @@ func_signature:
           free($1);
 
           // Создаем узел для параметров и добавляем их туда
-          ASTNode* paramsNode = new ASTNode("Parameters");
+          ASTNode* paramsNode = new ASTNode(ASTLabels::Parameters);
           for (ASTNode* arg : *$3) {
               paramsNode->addChild(arg);
           }
@@ -132,7 +134,7 @@ func_signature:
           ASTNode* sigNode = new ASTNode("Signature: " + std::string($1) + " (Void)");
           free($1);
 
-          ASTNode* paramsNode = new ASTNode("Parameters");
+          ASTNode* paramsNode = new ASTNode(ASTLabels::Parameters);
           for (ASTNode* arg : *$3) {
               paramsNode->addChild(arg);
           }
@@ -177,7 +179,7 @@ argument_list:
 /* Тело метода */
 body:
     TOKEN_LBRACE statement_list TOKEN_RBRACE {
-        ASTNode* bodyNode = new ASTNode("MethodBody");
+        ASTNode* bodyNode = new ASTNode(ASTLabels::MethodBody);
         for (ASTNode* stmt : *$2) {
             bodyNode->addChild(stmt);
         }
@@ -193,7 +195,7 @@ statement:
     | if_statement                       { $$ = $1; }
     | while_statement                    { $$ = $1; }
     | repeat_statement                   { $$ = $1; }
-    | TOKEN_BREAK TOKEN_SEMICOLON        { $$ = new ASTNode("BreakStatement"); }
+    | TOKEN_BREAK TOKEN_SEMICOLON        { $$ = new ASTNode(ASTLabels::BreakStatement); }
     ;
 
 /* Правило для обращения к массиву, например: A[i, j] */
@@ -236,17 +238,19 @@ expression:
     | TOKEN_TYPE_BOOL                   { $$ = new ASTNode(std::string($1)); free($1); }
     | indexer_expr                      { $$ = $1;                            }
     | TOKEN_IDENTIFIER                  { $$ = new ASTNode(std::string($1));  }
-    | expression TOKEN_ASSIGN expression{ $$ = new ASTNode(":=", $1, $3); }
+    | expression TOKEN_ASSIGN expression{ $$ = new ASTNode(ASTLabels::Assign, $1, $3); }
     | expression TOKEN_PLUS expression  { $$ = new ASTNode("+", $1, $3); }
     | expression TOKEN_MINUS expression { $$ = new ASTNode("-", $1, $3); }
     | expression TOKEN_MULT expression  { $$ = new ASTNode("*", $1, $3); }
     | expression TOKEN_DIV expression   { $$ = new ASTNode("/", $1, $3); }
     | expression TOKEN_EQUAL expression { $$ = new ASTNode("==", $1, $3); }
+    | expression TOKEN_LESS expression { $$ = new ASTNode("<", $1, $3); }
+    | expression TOKEN_GREATER expression { $$ = new ASTNode(">", $1, $3); }
     | TOKEN_MINUS expression %prec UNARY_OPS {$$ = new ASTNode("-", $2);  }
     | TOKEN_LPAREN expression TOKEN_RPAREN { $$ = $2;                         }
     | TOKEN_NOT expression %prec UNARY_OPS   { $$ = new ASTNode("not", $2); }
     | expression TOKEN_LPAREN expression_list TOKEN_RPAREN {
-          ASTNode* callNode = new ASTNode("FunctionCall");
+          ASTNode* callNode = new ASTNode(ASTLabels::FunctionCall);
           callNode->addChild($1); // что вызываем
 
           ASTNode* argsNode = new ASTNode("Arguments");
@@ -343,7 +347,7 @@ dimension_commas:
 
 block_statement:
     TOKEN_BEGIN statement_list TOKEN_END TOKEN_SEMICOLON{
-        ASTNode* blockNode = new ASTNode("CompoundBlock");
+        ASTNode* blockNode = new ASTNode(ASTLabels::CompoundBlock);
         for (ASTNode* stmt : *$2) {
             blockNode->addChild(stmt);
         }
@@ -365,28 +369,28 @@ statement_list:
 
 if_statement:
       TOKEN_IF expression TOKEN_THEN statement {
-          $$ = new ASTNode("IfStatement", $2, $4);
+          $$ = new ASTNode(ASTLabels::IfStatement, $2, $4);
       }
     | TOKEN_IF expression TOKEN_THEN statement TOKEN_ELSE statement {
-          $$ = new ASTNode("IfStatement", $2, $4, $6);
+          $$ = new ASTNode(ASTLabels::IfStatement, $2, $4, $6);
       }
     ;
 
 while_statement:
     TOKEN_WHILE expression TOKEN_DO statement {
-        $$ = new ASTNode("WhileStatement", $2, $4);
+        $$ = new ASTNode(ASTLabels::WhileStatement, $2, $4);
     }
     ;
 
 repeat_statement:
-      TOKEN_REPEAT statement TOKEN_WHILE expression {
-          ASTNode* repeatNode = new ASTNode("RepeatWhileLoop");
+      TOKEN_REPEAT statement TOKEN_WHILE expression TOKEN_SEMICOLON {
+          ASTNode* repeatNode = new ASTNode(ASTLabels::RepeatWhileLoop);
           repeatNode->addChild($2);
           repeatNode->addChild($4);
           $$ = repeatNode;
       }
-    | TOKEN_REPEAT statement TOKEN_UNTIL expression {
-          ASTNode* repeatNode = new ASTNode("RepeatUntilLoop");
+    | TOKEN_REPEAT statement TOKEN_UNTIL expression TOKEN_SEMICOLON {
+          ASTNode* repeatNode = new ASTNode(ASTLabels::RepeatUntilLoop);
           repeatNode->addChild($2);
           repeatNode->addChild($4);
           $$ = repeatNode;

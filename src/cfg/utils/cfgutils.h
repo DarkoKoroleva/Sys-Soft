@@ -109,17 +109,15 @@ void saveGraphToDGML(const ControlFlowGraph &cfg, const std::string &filename) {
     out << "  </Nodes>\n";
 
     out << "  <Links>\n";
-    for (const auto &block: cfg.allBlocks) {
+    for (const auto &block : cfg.allBlocks) {
         if (!block) continue;
         if (block->instructions.empty()) {
             for (const auto &edge : {block->trueBranch, block->falseBranch }) {
                 if (!edge)
                     continue;
 
-                if (auto lock = edge->target.lock()) {
-                    std::string targetId = lock->instructions.empty() ? lock->id : lock->id + "_inst_0";
-                    out << "    <Link Source=\"" << block->id << "\" Target=\"" << targetId << "\" />\n";
-                }
+                std::string targetId = edge->instructions.empty() ? edge->id : edge->id + "_inst_0";
+                out << "    <Link Source=\"" << block->id << "\" Target=\"" << targetId << "\" />\n";
             }
         } else {
             for (size_t i = 0; i < block->instructions.size(); ++i) {
@@ -132,10 +130,8 @@ void saveGraphToDGML(const ControlFlowGraph &cfg, const std::string &filename) {
                         if (!edge)
                             continue;
 
-                        if (auto lock = edge->target.lock()) {
-                            std::string targetId = lock->instructions.empty() ? lock->id : lock->id + "_inst_0";
-                            out << "    <Link Source=\"" << instId << "\" Target=\"" << targetId << "\"" << " />\n";
-                        }
+                        std::string targetId = edge->instructions.empty() ? edge->id : edge->id + "_inst_0";
+                        out << "    <Link Source=\"" << instId << "\" Target=\"" << targetId << "\"" << " />\n";
                     }
                 }
             }

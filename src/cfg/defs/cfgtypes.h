@@ -4,22 +4,12 @@
 #include <string>
 #include <iostream>
 
-struct BasicBlock;
-
-struct CFGEdge {
-    std::weak_ptr<BasicBlock> target;
-
-    explicit CFGEdge(std::shared_ptr<BasicBlock> t) {
-        target = t;
-    }
-};
-
 struct BasicBlock {
     std::string id;
     std::vector<ASTNode *> instructions;
 
-    CFGEdge *trueBranch;
-    CFGEdge *falseBranch;
+    BasicBlock *trueBranch {nullptr};
+    BasicBlock *falseBranch {nullptr};
 
     void addSuccessor(const std::shared_ptr<BasicBlock> &target) {
         if (!target)
@@ -28,11 +18,11 @@ struct BasicBlock {
         std::cout << "[DEBUG CFG] Связываем " << this->id << " -> " << target->id << "\n";
 
         if (!trueBranch) {
-            trueBranch = new CFGEdge(target);
+            trueBranch = target.get();
             return;
         }
 
-        falseBranch = new CFGEdge(target);
+        falseBranch = target.get();
     }
 };
 

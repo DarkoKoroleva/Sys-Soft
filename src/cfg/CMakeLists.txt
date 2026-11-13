@@ -1,6 +1,6 @@
 add_library(cfg_lib
 STATIC
-    defs/cfgedge.h
+    defs/cfgtypes.h
     lib/include/cfgbuilder.h
     lib/src/cfgbuilder.cpp
     utils/cfgutils.h

@@ -30,6 +30,8 @@ extern int yy_flex_debug;
 %type <id_list> identifier_list
 %type <node> source_item func_def func_signature body argument_definition
 %type <node_list> source_item_list argument_list statement_list /*identifier_list_opt*/
+%type <node> var_item
+%type <node_list> var_item_list var_section_opt
 
 /* right - права ассоциативность (выполняется справа налево) */
 %right ASSIGN
@@ -58,6 +60,7 @@ extern int yy_flex_debug;
 %token TOKEN_ASSIGN TOKEN_EQUAL
 %token TOKEN_AND TOKEN_OR TOKEN_NOT
 %token TOKEN_LESS TOKEN_GREATER
+%token TOKEN_RETURN
 
 
 %debug
@@ -178,24 +181,72 @@ argument_list:
     
 /* Тело метода */
 body:
-    TOKEN_LBRACE statement_list TOKEN_RBRACE {
-        ASTNode* bodyNode = new ASTNode(ASTLabels::MethodBody);
-        for (ASTNode* stmt : *$2) {
-            bodyNode->addChild(stmt);
-        }
-        delete $2;
-        $$ = bodyNode;
-    }
+      var_section_opt block_statement {
+          ASTNode* bodyNode = new ASTNode(ASTLabels::MethodBody);
+          for (ASTNode* varDecl : *$1) {
+              bodyNode->addChild(varDecl);
+          }
+          delete $1;
+          bodyNode->addChild($2);
+          $$ = bodyNode;
+      }
     ;
 
+var_section_opt:
+      /* пусто */ {
+          $$ = new std::vector<ASTNode*>();
+      }
+    | TOKEN_VAR var_item_list {
+          $$ = $2;
+      }
+    ;
+
+/* Список объявлений внутри одной секции var */
+var_item_list:
+      /* пусто (допускает пустой var) */ {
+          $$ = new std::vector<ASTNode*>();
+      }
+    | var_item_list var_item {
+          $1->push_back($2);
+          $$ = $1;
+      }
+    ;
+
+/* list<identifier> (':' typeRef)? ';' */
+var_item:
+      identifier_list TOKEN_COLON type_reference TOKEN_SEMICOLON {
+          ASTNode *declBlock = new ASTNode("VariableDeclarationBlock");
+          declBlock->addChild($3);
+          for (const std::string &name : *$1) {
+              declBlock->addChild(new ASTNode("VarName: " + name));
+          }
+          delete $1;
+          $$ = declBlock;
+      }
+    | identifier_list TOKEN_SEMICOLON {
+          ASTNode *declBlock = new ASTNode("VariableDeclarationBlock (Untyped)");
+          for (const std::string &name : *$1) {
+              declBlock->addChild(new ASTNode("VarName: " + name));
+          }
+          delete $1;
+          $$ = declBlock;
+      }
+    ;
 /* Что может быть инструкцией на верхнем уровне */
 statement:
-      expression TOKEN_SEMICOLON         { $$ = $1; }
+    variable_declaration                 { $$ = $1; }
+    | expression TOKEN_SEMICOLON         { $$ = $1; }
     | block_statement                    { $$ = $1; }
     | if_statement                       { $$ = $1; }
     | while_statement                    { $$ = $1; }
     | repeat_statement                   { $$ = $1; }
     | TOKEN_BREAK TOKEN_SEMICOLON        { $$ = new ASTNode(ASTLabels::BreakStatement); }
+    | TOKEN_RETURN TOKEN_SEMICOLON       { $$ = new ASTNode("Return"); }
+    | TOKEN_RETURN expression TOKEN_SEMICOLON {
+              ASTNode* retNode = new ASTNode("Return");
+              retNode->addChild($2);
+              $$ = retNode;
+          }
     ;
 
 /* Правило для обращения к массиву, например: A[i, j] */
@@ -346,7 +397,7 @@ dimension_commas:
     ;
 
 block_statement:
-    TOKEN_BEGIN statement_list TOKEN_END TOKEN_SEMICOLON{
+    TOKEN_BEGIN statement_list TOKEN_END {
         ASTNode* blockNode = new ASTNode(ASTLabels::CompoundBlock);
         for (ASTNode* stmt : *$2) {
             blockNode->addChild(stmt);

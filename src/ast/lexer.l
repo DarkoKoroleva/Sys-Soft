@@ -24,6 +24,7 @@
 "repeat"                { return TOKEN_REPEAT; }
 "until"                 { return TOKEN_UNTIL; }
 "break"                 { return TOKEN_BREAK; }
+"return"                { return TOKEN_RETURN; }
 
 "array"                 { return TOKEN_ARRAY; }
 "of"                    { return TOKEN_OF; }

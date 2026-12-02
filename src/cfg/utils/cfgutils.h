@@ -2,6 +2,34 @@
 #include <vector>
 #include "defs/include/astlabels.h"
 
+std::string escapeXML(const std::string &data) {
+    std::string buffer;
+    buffer.reserve(data.size());
+    for (size_t pos = 0; pos != data.size(); ++pos) {
+        switch (data[pos]) {
+            case '&':
+                buffer.append("&amp;");
+                break;
+            case '\"':
+                buffer.append("&quot;");
+                break;
+            case '\'':
+                buffer.append("&apos;");
+                break;
+            case '<':
+                buffer.append("&lt;");
+                break;
+            case '>':
+                buffer.append("&gt;");
+                break;
+            default:
+                buffer.append(&data[pos], 1);
+                break;
+        }
+    }
+    return buffer;
+}
+
 std::string getExpressionText(ASTNode *node) {
     if (!node)
         return "";
@@ -19,17 +47,21 @@ std::string getExpressionText(ASTNode *node) {
     }
 
     if (lbl == ASTLabels::FunctionCall && children.size() >= 1) {
-        std::string res = getExpressionText(children[0]) + "(";
+        std::string res = getExpressionText(children[0]);
         if (children.size() > 1 && children[1]->label() == "Arguments") {
             auto &args = children[1]->children();
-            for (size_t i = 0; i < args.size(); ++i) {
-                res += getExpressionText(args[i]);
-                if (i < args.size() - 1) res += ", ";
+            if (!args.empty()) {
+                res += "\n арг: ";
+                for (size_t i = 0; i < args.size(); ++i) {
+                    res += getExpressionText(args[i]);
+                    if (i < args.size() - 1)
+                        res += ", ";
+                }
             }
         }
-        res += ")";
         return res;
     }
+
 
     if ((lbl.rfind("ArrayAccess: ", 0) == 0) || lbl == "ArrayIndexing") {
         std::string name = (lbl == "ArrayIndexing") ? getExpressionText(children[0]) : lbl.substr(13);
@@ -102,7 +134,7 @@ void saveGraphToDGML(const ControlFlowGraph &cfg, const std::string &filename) {
                 std::string label = block->id + ": " + (instText);
 
                 out << "    <Node Id=\"" << block->id << "_inst_" << i
-                    << "\" Label=\"" << label << "\"" << " />\n";
+                    << "\" Label=\"" << escapeXML(label) << "\"" << " />\n";
             }
         }
     }
